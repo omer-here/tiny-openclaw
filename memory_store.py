@@ -1,34 +1,28 @@
 # ./memory_store.py
 
 import json
-import os
 
-# Key-value store
+# Key-value store backed by Redis
 class Memory:
-    def __init__(self, path="MEMORY.json"):
-        self.path = path
-
-        # Load existing memory from disk if available
-        if os.path.exists(path):
-            with open(path) as f:
-                self._data = json.load(f)
-        else:
-            self._data = {} # Dictionary used to store user memories
+    def __init__(self, redis_client):
+        self.redis = redis_client
 
     # Set a key-value pair
     def set(self, key, value):
-        self._data[key] = value
-        self._save()
+        # We store values as JSON strings so complex structures are preserved
+        self.redis.set(f"memory:{key}", json.dumps(value, default=str))
 
     # Get a value by key
     def get(self, key):
-        return self._data.get(key)
+        val = self.redis.get(f"memory:{key}")
+        if val:
+            return json.loads(val)
+        return None
 
     # Get all keys
     def keys(self):
-        return list(self._data.keys())
+        # Scan for all keys starting with "memory:"
+        raw_keys = self.redis.keys("memory:*")
+        # Strip the "memory:" prefix
+        return [k.decode('utf-8').split("memory:", 1)[1] for k in raw_keys]
 
-    # Save memory to disk
-    def _save(self):
-        with open(self.path, "w") as f:
-            json.dump(self._data, f, indent=2, default=str)

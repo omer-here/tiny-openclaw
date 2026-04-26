@@ -2,6 +2,7 @@
 
 import asyncio
 import os
+import redis
 from dotenv import load_dotenv
 
 from memory_store import Memory
@@ -16,11 +17,15 @@ load_dotenv()
 async def main():
     print("Tiny OpenClaw starting up...")
 
-    # Create the Memory store
-    memory = Memory()
+    # Initialize Redis client
+    redis_url = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+    redis_client = redis.from_url(redis_url)
 
-    # Create the Session manager 
-    sessions = SessionManager()
+    # Create the Memory store backed by Redis
+    memory = Memory(redis_client)
+
+    # Create the Session manager backed by Redis
+    sessions = SessionManager(redis_client)
 
     # Load all Skills
     skills = SkillLoader()
